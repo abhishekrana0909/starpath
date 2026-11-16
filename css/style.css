@@ -415,3 +415,30 @@ svg.chart .pl .rx { font-size: 9px; fill: var(--care); }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   .reveal { opacity: 1; transform: none; }
 }
+
+/* ---- Guna Milan: clearer details ---- */
+[hidden] { display: none !important; }
+.k-summary { margin: 18px 0; }
+.k-summary h3 { color: var(--rose); margin-bottom: 8px; }
+.k-summary p { margin: 0 0 10px; }
+.k-summary ul { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 8px; }
+.k-summary li { padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,.04); }
+.k-summary li.s-good { border-color: rgba(91,227,160,.4); background: rgba(91,227,160,.08); }
+.k-summary li.s-part { border-color: rgba(255,210,122,.4); background: rgba(255,210,122,.07); }
+.k-summary li.s-bad { border-color: rgba(255,122,122,.45); background: rgba(255,122,122,.08); }
+.k-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 26px 0 6px; }
+.k-bar h3 { margin: 0; color: var(--gold); }
+.koota { align-self: start; }
+.k-badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .74rem; font-weight: 600; margin-right: 6px; }
+.k-badge.full { background: rgba(91,227,160,.16); color: #9affcb; }
+.k-badge.part { background: rgba(255,210,122,.16); color: var(--gold); }
+.k-badge.zero { background: rgba(255,122,122,.18); color: #ffa5a5; }
+.k-more { margin-top: 12px; }
+.k-more i, #k-all i { font-style: normal; display: inline-block; transition: transform .25s; }
+.koota.open .k-more i, #k-all[data-open="1"] i { transform: rotate(180deg); }
+.k-detail { margin-top: 12px; padding: 14px 16px; border-radius: 12px; background: rgba(8,10,28,.55); border: 1px solid var(--line); animation: kdIn .3s ease-out; }
+.k-detail dl { margin: 0; display: grid; gap: 4px; }
+.k-detail dt { font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; color: var(--rose); margin-top: 8px; }
+.k-detail dt:first-child { margin-top: 0; }
+.k-detail dd { margin: 0; color: #d6dcf7; font-size: .92rem; }
+@keyframes kdIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }

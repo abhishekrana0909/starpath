@@ -331,17 +331,95 @@ function verdict(total) {
   return [T('Below 18', '१८ से कम'), T('Tradition advises caution. Please consult an astrologer before deciding.', 'परंपरा सावधानी की सलाह देती है। निर्णय से पहले ज्योतिषी से मिलें।'), '#ff7a7a'];
 }
 
+// Plain-language help for each koota: what it checks and how points are given.
+const KOOTA_HELP = {
+  varna: [['It shows work temperament and ego balance between the two.', 'ये दोनों के काम करने के स्वभाव और अहं के संतुलन को दिखाता है।'],
+    ["1 point if the groom's varna is equal to or higher than the bride's, otherwise 0.", 'वर का वर्ण वधू के बराबर या ऊँचा हो तो 1 अंक, नहीं तो 0।']],
+  vashya: [['It shows how well the two can understand and influence each other.', 'ये दिखाता है कि दोनों एक दूसरे को कितना समझ और प्रभावित कर सकते हैं।'],
+    ['2 points if both are the same type, 1 to 1.5 if friendly, 0 if opposed.', 'दोनों एक ही प्रकार के हों तो 2 अंक, मित्र हों तो 1 से 1.5, विरोधी हों तो 0।']],
+  tara: [['It shows health and well-being of the couple, from the distance between their birth stars.', 'ये दोनों के जन्म-नक्षत्रों की दूरी से जोड़े के स्वास्थ्य और कल्याण को दिखाता है।'],
+    ['Counting from one nakshatra to the other gives 9 groups. Vipat, Pratyari and Vadha are inauspicious. Both sides fine = 3, one bad = 1.5, both bad = 0.', 'एक नक्षत्र से दूसरे तक गिनने पर 9 वर्ग बनते हैं। विपत, प्रत्यरि और वध अशुभ माने जाते हैं। दोनों ठीक = 3, एक अशुभ = 1.5, दोनों अशुभ = 0।']],
+  yoni: [['It shows natural and physical compatibility. Every nakshatra has an animal symbol.', 'ये स्वाभाविक और शारीरिक मेल को दिखाता है। हर नक्षत्र का एक पशु-चिह्न होता है।'],
+    ['Same animal = 4, friendly = 3, neutral = 2, unfriendly = 1, natural enemies = 0.', 'एक ही पशु = 4, मित्र = 3, सम = 2, अमित्र = 1, स्वाभाविक शत्रु = 0।']],
+  maitri: [['It shows mental match and friendship, from the lords of their Moon signs.', 'ये दोनों की चंद्र राशि के स्वामियों से मानसिक मेल और मित्रता को दिखाता है।'],
+    ['Same lord or mutual friends = 5, friend and neutral = 4, both neutral = 3, friend and enemy = 1, enemies = 0 to 0.5.', 'एक ही स्वामी या आपसी मित्र = 5, मित्र और सम = 4, दोनों सम = 3, मित्र और शत्रु = 1, शत्रु = 0 से 0.5।']],
+  gana: [['It shows temperament. Deva is gentle, Manushya is practical, Rakshasa is intense.', 'ये स्वभाव को दिखाता है। देव सौम्य, मनुष्य व्यावहारिक और राक्षस तीव्र माने जाते हैं।'],
+    ['Same gana = 6, Deva with Manushya = 5, Deva with Rakshasa = 0, with some small differences by direction.', 'एक ही गण = 6, देव और मनुष्य = 5, देव और राक्षस = 0, दिशा के अनुसार थोड़ा अंतर संभव।']],
+  bhakoot: [['It shows love, family welfare and prosperity, from the distance between the two Moon signs.', 'ये दोनों की चंद्र राशियों की दूरी से प्रेम, पारिवारिक कल्याण और समृद्धि को दिखाता है।'],
+    ['7 points, but 0 if the two signs are 2-12, 5-9 or 6-8 apart.', '7 अंक, पर राशियाँ 2-12, 5-9 या 6-8 की दूरी पर हों तो 0।']],
+  nadi: [['It shows health and children, from the body-energy type (Adi, Madhya, Antya).', 'ये शरीर की ऊर्जा के प्रकार (आदि, मध्य, अंत्य) से स्वास्थ्य और संतान को दिखाता है।'],
+    ['8 points if the nadi is different, 0 if it is the same.', 'नाड़ी अलग हो तो 8 अंक, एक जैसी हो तो 0।']],
+};
+
+/** The reason for this couple's score, in plain words. */
+function whyText(k) {
+  const nm = (v) => (k.planets ? L(PLANETS[v].n) : k.rashis ? rashiName(v) : L(v));
+  const A = nm(k.bride), B = nm(k.groom);
+  const full = k.score >= k.max, zero = k.score === 0;
+  switch (k.key) {
+    case 'varna':
+      return T(`Bride is ${A}, groom is ${B}. ${full ? "The groom's varna is equal or higher, so the full point is given." : "The groom's varna is lower than the bride's, so no point."}`,
+        `वधू ${A} है, वर ${B} है। ${full ? 'वर का वर्ण बराबर या ऊँचा है, इसलिए पूरा अंक मिला।' : 'वर का वर्ण वधू से नीचा है, इसलिए अंक नहीं मिला।'}`);
+    case 'vashya':
+      return T(`Bride is ${A}, groom is ${B}. ${full ? 'Same type, so full points.' : zero ? 'These types do not go well together, so no points.' : 'A friendly but not identical pairing, so partial points.'}`,
+        `वधू ${A} है, वर ${B} है। ${full ? 'एक ही प्रकार, इसलिए पूरे अंक।' : zero ? 'ये प्रकार आपस में मेल नहीं खाते, इसलिए अंक नहीं।' : 'मित्रवत पर एक जैसा नहीं, इसलिए आंशिक अंक।'}`);
+    case 'tara': {
+      const bad = ['Vipat', 'Pratyari', 'Vadha'];
+      const nb = (bad.includes(k.bride[0]) ? 1 : 0) + (bad.includes(k.groom[0]) ? 1 : 0);
+      return T(`Counting from bride to groom gives ${A}, and from groom to bride gives ${B}. ${nb === 0 ? 'Both are auspicious, so full points.' : nb === 1 ? 'One of them is inauspicious, so half points.' : 'Both are inauspicious, so no points.'}`,
+        `वधू से वर तक गिनने पर ${A} और वर से वधू तक गिनने पर ${B} आता है। ${nb === 0 ? 'दोनों शुभ हैं, इसलिए पूरे अंक।' : nb === 1 ? 'एक अशुभ है, इसलिए आधे अंक।' : 'दोनों अशुभ हैं, इसलिए अंक नहीं।'}`);
+    }
+    case 'yoni':
+      return T(`Bride's animal is ${A}, groom's is ${B}. ${full ? 'Same animal, the best match.' : zero ? 'These animals are natural enemies, so no points.' : `Not enemies, so ${k.score} of 4.`}`,
+        `वधू का पशु ${A} है, वर का ${B}। ${full ? 'एक ही पशु, सबसे अच्छा मेल।' : zero ? 'ये पशु स्वाभाविक शत्रु हैं, इसलिए अंक नहीं।' : `शत्रु नहीं हैं, इसलिए 4 में से ${k.score}।`}`);
+    case 'maitri':
+      return T(`The Moon-sign lords are ${A} (bride) and ${B} (groom). ${full ? 'Same lord or mutual friends, so full points.' : zero ? 'They are enemies, so no points.' : `A mixed friendship, so ${k.score} of 5.`}`,
+        `चंद्र राशियों के स्वामी ${A} (वधू) और ${B} (वर) हैं। ${full ? 'एक ही स्वामी या आपसी मित्र, इसलिए पूरे अंक।' : zero ? 'ये शत्रु हैं, इसलिए अंक नहीं।' : `मिश्रित मित्रता, इसलिए 5 में से ${k.score}।`}`);
+    case 'gana':
+      return T(`Bride is ${A}, groom is ${B}. ${full ? 'Same temperament, so full points.' : zero ? 'Very different temperaments, so no points. It needs patience.' : `Slightly different temperaments, so ${k.score} of 6.`}`,
+        `वधू ${A} है, वर ${B} है। ${full ? 'एक जैसा स्वभाव, इसलिए पूरे अंक।' : zero ? 'स्वभाव बहुत अलग है, इसलिए अंक नहीं। धैर्य की ज़रूरत होगी।' : `स्वभाव थोड़ा अलग है, इसलिए 6 में से ${k.score}।`}`);
+    case 'bhakoot': {
+      const d = ((k.groom - k.bride + 12) % 12) + 1, r = ((k.bride - k.groom + 12) % 12) + 1;
+      const pair = d === 1 ? T('the same sign', 'एक ही राशि') : `${Math.min(d, r)}-${Math.max(d, r)}`;
+      return T(`Bride's sign is ${A}, groom's is ${B}, which is ${pair} apart. ${zero ? 'This is a dosha pair (2-12, 5-9 or 6-8), so no points.' : 'This is not a dosha pair, so full points.'}`,
+        `वधू की राशि ${A} है, वर की ${B}, जो ${pair} की दूरी पर हैं। ${zero ? 'ये दोष वाली जोड़ी है (2-12, 5-9 या 6-8), इसलिए अंक नहीं।' : 'ये दोष वाली जोड़ी नहीं है, इसलिए पूरे अंक।'}`);
+    }
+    default: // nadi
+      return T(`Bride's nadi is ${A}, groom's is ${B}. ${zero ? 'Both have the same nadi, so no points (Nadi dosha).' : 'The nadi is different, so full points.'}`,
+        `वधू की नाड़ी ${A} है, वर की ${B}। ${zero ? 'दोनों की नाड़ी एक जैसी है, इसलिए अंक नहीं (नाड़ी दोष)।' : 'नाड़ी अलग है, इसलिए पूरे अंक।'}`);
+  }
+}
+
 function milanResult(a, b, res, names) {
   const [vt, vd, vc] = verdict(res.total);
   const C = 2 * Math.PI * 70;
+  const grade = (k) => (k.score >= k.max ? 'full' : k.score === 0 ? 'zero' : 'part');
+  const badge = { full: T('Full marks', 'पूरे अंक'), part: T('Partly', 'आंशिक'), zero: T('No points', 'शून्य') };
   const rows = res.kootas.map((k, idx) => {
-    const info = KOOTA_INFO[k.key];
+    const info = KOOTA_INFO[k.key], help = KOOTA_HELP[k.key], g = grade(k);
     const show = (v) => (k.planets ? L(PLANETS[v].n) : k.rashis ? rashiName(v) : L(v));
-    return `<div class="koota glass reveal" style="--d:${idx * 0.05}s">
+    return `<div class="koota glass reveal ${g}" style="--d:${idx * 0.05}s">
       <div class="k-top"><div><h4>${L(info[0])}</h4><p class="mute">${L(info[1])}</p></div><b class="k-sc">${k.score}<small>/${k.max}</small></b></div>
       ${bar((k.score / k.max) * 100, k.score === 0 ? 'zero' : '')}
-      <p class="k-d">${T('Bride', 'वधू')}: <b>${show(k.bride)}</b> · ${T('Groom', 'वर')}: <b>${show(k.groom)}</b></p></div>`;
+      <p class="k-d"><span class="k-badge ${g}">${badge[g]}</span> ${T('Bride', 'वधू')}: <b>${show(k.bride)}</b> · ${T('Groom', 'वर')}: <b>${show(k.groom)}</b></p>
+      <button type="button" class="btn mini k-more" aria-expanded="false" aria-controls="kd-${idx}"><span class="kt">${T('Details', 'विवरण देखें')}</span> <i>▾</i></button>
+      <div class="k-detail" id="kd-${idx}" hidden>
+        <dl><dt>${T('What it checks', 'ये क्या देखता है')}</dt><dd>${L(help[0])}</dd>
+        <dt>${T('How points are given', 'अंक कैसे मिलते हैं')}</dt><dd>${L(help[1])}</dd>
+        <dt>${T('For this couple', 'इस जोड़े के लिए')}</dt><dd>${whyText(k)}</dd></dl>
+      </div></div>`;
   }).join('');
+  const strong = res.kootas.filter((k) => k.score >= k.max).map((k) => L(KOOTA_INFO[k.key][0]));
+  const weak = res.kootas.filter((k) => k.score === 0).map((k) => L(KOOTA_INFO[k.key][0]));
+  const partial = res.kootas.filter((k) => k.score > 0 && k.score < k.max).map((k) => L(KOOTA_INFO[k.key][0]));
+  const summary = `<div class="glass k-summary reveal"><h3>${T('In simple words', 'आसान शब्दों में')}</h3>
+    <p>${T(`Your score is <b>${res.total} out of 36</b>. ${vd}`, `आपका स्कोर <b>36 में से ${res.total}</b> है। ${vd}`)}</p>
+    <ul>
+      <li class="s-good"><b>${T('Strong points', 'मज़बूत पक्ष')}:</b> ${strong.length ? strong.join(', ') : T('none with full marks', 'किसी में पूरे अंक नहीं')}</li>
+      <li class="s-part"><b>${T('Partly matched', 'आंशिक मेल')}:</b> ${partial.length ? partial.join(', ') : '-'}</li>
+      <li class="s-bad"><b>${T('Needs attention (0 points)', 'ध्यान देने योग्य (0 अंक)')}:</b> ${weak.length ? weak.join(', ') : T('nothing, no koota scored zero', 'कुछ नहीं, किसी कूट में शून्य नहीं')}</li>
+    </ul>
+    <p class="mute">${T('Tap Details on any card below to see what it means and why you got that score.', 'किसी भी कार्ड पर "विवरण देखें" दबाइए और जानिए उसका मतलब और स्कोर क्यों आया।')}</p></div>`;
   const dos = res.doshas.map((d) => `<div class="note warn reveal">${L(DOSHA_NOTE[d])}</div>`).join('');
   const person = (p, nm, title) => `<div class="glass reveal mini-person"><small>${title}${nm ? ' · ' + esc(nm) : ''}</small><h3>${RASHI[p.rashi].sym} ${rashiName(p.rashi)}</h3><p class="mute">${L(NAKSHATRA[p.nak])} · ${T('pada', 'चरण')} ${p.pada}</p></div>`;
   return `
@@ -353,7 +431,10 @@ function milanResult(a, b, res, names) {
         <h3 style="color:${vc}">${vt}</h3><p class="mute">${vd}</p></div>
       ${person(b, names[1], T('Groom', 'वर'))}
     </div>
+    ${summary}
     ${dos}
+    <div class="k-bar reveal"><h3>${T('Eight kootas, one by one', 'आठ कूट, एक-एक करके')}</h3>
+      <button type="button" class="btn mini" id="k-all" data-open="0"><span>${T('Show all details', 'सारे विवरण खोलें')}</span> <i>▾</i></button></div>
     <div class="koota-grid">${rows}</div>
     <p class="fine">${T('Traditions differ slightly in a few koota tables (e.g. Vashya, Gana). A match score is one input, not a verdict on a relationship.', 'कुछ कूट सारणियों (जैसे वश्य, गण) में परंपराओं के बीच थोड़ा अंतर है। यह अंक एक आधार है, रिश्ते का फ़ैसला नहीं।')}</p>
   </div>`;
@@ -376,6 +457,23 @@ export function mountMilan(root) {
     out.innerHTML = milanResult(a, b, res, [fd.get('an'), fd.get('bn')]);
     observeReveals(out); runCounters(out);
     out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  // Details buttons (one card, or all cards at once)
+  const setOpen = (card, open) => {
+    const btn = $('.k-more', card), det = $('.k-detail', card);
+    det.hidden = !open; btn.setAttribute('aria-expanded', String(open)); card.classList.toggle('open', open);
+    $('.kt', btn).textContent = open ? T('Hide details', 'विवरण छुपाएँ') : T('Details', 'विवरण देखें');
+  };
+  out.addEventListener('click', (e) => {
+    const one = e.target.closest('.k-more');
+    if (one) { const card = one.closest('.koota'); setOpen(card, one.getAttribute('aria-expanded') !== 'true'); return; }
+    const all = e.target.closest('#k-all');
+    if (all) {
+      const open = all.dataset.open !== '1';
+      all.dataset.open = open ? '1' : '0';
+      $('span', all).textContent = open ? T('Hide all details', 'सारे विवरण छुपाएँ') : T('Show all details', 'सारे विवरण खोलें');
+      $$('.koota', out).forEach((c) => setOpen(c, open));
+    }
   });
 }
 
