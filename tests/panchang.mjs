@@ -1,0 +1,15 @@
+import * as P from '../js/panchang.js';
+const delhi = { lat: 28.6139, lon: 77.2090, tz: 5.5 };
+const f = (d) => d ? P.clock(d, 5.5) : '-';
+let d = P.panchangDay(2025, 1, 1, delhi);
+console.log('2025-01-01 Delhi sunrise', f(d.dt.sunrise), '(drik 07:14 AM) sunset', f(d.dt.sunset), '(drik 05:37 PM)');
+console.log(' Rahu Kaal', P.range(d.mu.rahu, 5.5), '(drik ~12:23 PM - 01:41 PM)  Abhijit', P.range(d.mu.abhijit, 5.5), ' Brahma', P.range(d.mu.brahma, 5.5));
+console.log(' tithi', d.ti.name[0], d.ti.paksha, 'ends', f(d.tithiEnd), ' month', P.MONTHS[d.lm.idx][0], d.lm.adhik ? 'ADHIK' : '', ' samvat', JSON.stringify(d.sam));
+d = P.panchangDay(2025, 10, 21, delhi);
+console.log('2025-10-21 tithi', d.ti.name[0], 'ends', f(d.tithiEnd), '(drik: Amavasya ends 05:54 PM)', ' month', P.MONTHS[d.lm.idx][0]);
+d = P.panchangDay(2025, 10, 20, delhi);
+console.log('2025-10-20 sunrise tithi', d.ti.name[0], d.ti.no, ' (Chaturdashi expected; Amavasya begins 03:44 PM) tithiEnd', f(d.tithiEnd), ' month', P.MONTHS[d.lm.idx][0]);
+d = P.panchangDay(2026, 11, 9, delhi);
+console.log('2026-11-09', d.ti.name[0], d.ti.paksha, 'ends', f(d.tithiEnd), ' nak', d.base.nakshatra, 'ends', f(d.nakEnd), ' month', P.MONTHS[d.lm.idx][0], ' wd', d.dt.weekday);
+console.log(' choghadiya day:', d.mu.choDay.map(c => c.name[0]).join(','), ' night:', d.mu.choNight.map(c => c.name[0]).join(','));
+const t0 = performance.now(); for (let i = 0; i < 30; i++) P.panchangDay(2026, 3, 1 + i, delhi); console.log('30 days ms', Math.round(performance.now() - t0));

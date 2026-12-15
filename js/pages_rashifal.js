@@ -3,6 +3,7 @@ import { RASHI, PLANETS, NAKSHATRA, WEEKDAY, RASHI_FRIENDS, RASHI_LORD } from '.
 import { daily, weekly, monthly } from './rashifal.js';
 import { starsHtml, bar, rashiName, rashiKeyIdx, elementName, qualityName, nakList, store, $ } from './ui.js';
 import { orbitRings } from './charts.js';
+import { shareCard, downloadCard, shareCardNative, speak, stopSpeech, speechSupported } from './share.js';
 
 const CAT = {
   love: { ico: '♡', n: ['Love', 'प्रेम'], c: '#ff7ab8' },
@@ -48,6 +49,10 @@ function dailyHtml(i, day) {
       <div class="hc-body"><h2>${rashiName(i)} · ${T('Daily rashifal', 'दैनिक राशिफल')}</h2><p class="big">${L(d.text)}</p>
         <p class="why">${T('Why:', 'आधार:')} ${T(`Moon is in ${RASHI[d.moonRashi].n[0]}, your ${d.moonHouse}th house from your Moon sign.`, `चंद्रमा ${RASHI[d.moonRashi].n[1]} में है, जो आपकी चंद्र राशि से ${d.moonHouse}वाँ भाव है।`)}</p></div>
     </div>
+    <div class="rf-actions reveal" data-r="${i}" data-ts="${day.getTime()}">
+      <button type="button" class="btn mini" id="rf-listen">♫ ${T('Listen', 'सुनिए')}</button>
+      <button type="button" class="btn mini" id="rf-share">▣ ${T('Share as image', 'इमेज बनाकर शेयर करें')}</button><span class="mute" id="rf-msg"></span></div>
+    <div id="rf-pop"></div>
     ${sadeBox(d.sade)}
     <div class="cats">${catRows(d.cats)}</div>
     <div class="lucky glass reveal">
@@ -121,6 +126,34 @@ export function rashifalHtml(key, tab = 'daily', dayOffset = 0) {
 
 export function mountRashifal(root, key, tab, rerender) {
   let off = 0;
+  const act = $('.rf-actions', root);
+  if (act) {
+    const i = +act.dataset.r, day = new Date(+act.dataset.ts), d = daily(i, day);
+    const msg = $('#rf-msg', root), listen = $('#rf-listen', root);
+    let talking = false;
+    listen.addEventListener('click', () => {
+      if (talking) { stopSpeech(); talking = false; listen.textContent = '♫ ' + T('Listen', 'सुनिए'); return; }
+      if (!speechSupported()) { msg.textContent = T('This browser cannot read aloud.', 'ये ब्राउज़र बोलकर नहीं सुना सकता।'); return; }
+      const text = `${rashiName(i)}. ${L(d.text)} ${Object.entries(CAT).map(([k, v]) => `${L(v.n)}: ${L(d.cats[k].text)}`).join(' ')}`;
+      const ok = speak(text, () => { talking = false; listen.textContent = '♫ ' + T('Listen', 'सुनिए'); });
+      msg.textContent = ok ? '' : T('No Hindi voice found on this device, so it may sound off. Install a Hindi voice in your system settings.', 'इस डिवाइस में हिंदी आवाज़ नहीं मिली, इसलिए सही नहीं बोलेगा। सिस्टम सेटिंग में हिंदी आवाज़ जोड़ें।');
+      talking = true; listen.textContent = '■ ' + T('Stop', 'रोकें');
+    });
+    $('#rf-share', root).addEventListener('click', async () => {
+      msg.textContent = T('Making the image…', 'इमेज बन रही है…');
+      try {
+        const canvas = await shareCard({ rashi: i, stars: d.stars, text: d.text, cats: d.cats, lucky: d.lucky, date: day, title: T('Daily rashifal', 'दैनिक राशिफल') });
+        const pop = $('#rf-pop', root); pop.innerHTML = '<div class="share-pop glass"></div>';
+        const box = pop.firstChild; box.appendChild(canvas);
+        const bar = document.createElement('div'); bar.className = 'btns';
+        bar.innerHTML = `<button class="btn primary" id="sp-dl">${T('Download image', 'इमेज डाउनलोड करें')}</button><button class="btn" id="sp-sh">${T('Share…', 'शेयर करें…')}</button>`;
+        box.appendChild(bar);
+        $('#sp-dl', box).addEventListener('click', () => downloadCard(canvas, `starpath-${RASHI[i].key}-${day.toISOString().slice(0, 10)}.png`));
+        $('#sp-sh', box).addEventListener('click', async () => { const ok = await shareCardNative(canvas, `${rashiName(i)} ${T('rashifal', 'राशिफल')} · StarPath`); if (!ok) downloadCard(canvas, `starpath-${RASHI[i].key}.png`); });
+        msg.textContent = ''; box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } catch (e) { msg.textContent = T('Could not make the image.', 'इमेज नहीं बन सकी।'); }
+    });
+  }
   root.querySelectorAll('[data-day]').forEach((b) => b.addEventListener('click', () => {
     const v = +b.dataset.day; off = v === 0 ? 0 : off + v;
     rerender(off);

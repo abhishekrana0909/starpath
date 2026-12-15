@@ -7,10 +7,12 @@ import { matchName } from './names.js';
 import { northChart, southChart, orbitRings } from './charts.js';
 import { esc, $, $$, rashiName, elementName, store, todayISO, runCounters, bar } from './ui.js';
 import { observeReveals } from './fx.js';
+import { extrasHtml } from './kundli_extras.js';
+import { saveProfile } from './profiles.js';
 
 // ---------------- shared: place inputs ----------------
-function placeHtml(p, def = 'Delhi') {
-  const c = cityByName(def) || CITIES[0];
+export function placeHtml(p, def = 'Delhi', saved = null) {
+  const c = saved && saved.lat != null ? [saved.city || def, +saved.lat, +saved.lon, +saved.tz] : (cityByName(def) || CITIES[0]);
   return `<div class="place" data-p="${p}">
     <label class="fld"><span>${T('Birth place', 'जन्म स्थान')}</span>
       <input class="pc" list="cities" autocomplete="off" value="${esc(c[0])}" placeholder="${T('City', 'शहर')}"></label>
@@ -23,9 +25,9 @@ function placeHtml(p, def = 'Delhi') {
     <div class="presults"></div>
   </div>`;
 }
-const datalist = () => `<datalist id="cities">${CITIES.map((c) => `<option value="${esc(c[0])}">`).join('')}</datalist>`;
+export const datalist = () => `<datalist id="cities">${CITIES.map((c) => `<option value="${esc(c[0])}">`).join('')}</datalist>`;
 
-function mountPlace(root) {
+export function mountPlace(root) {
   $$('.place', root).forEach((el) => {
     const pc = $('.pc', el), lat = $('.plat', el), lon = $('.plon', el), tz = $('.ptz', el), msg = $('.pmsg', el), res = $('.presults', el);
     pc.addEventListener('input', () => {
@@ -49,12 +51,12 @@ function mountPlace(root) {
     });
   });
 }
-function readPlace(el) {
+export function readPlace(el) {
   const lat = parseFloat($('.plat', el).value), lon = parseFloat($('.plon', el).value), tz = parseFloat($('.ptz', el).value);
   if ([lat, lon, tz].some((v) => Number.isNaN(v))) return null;
   return { lat, lon, tz, name: $('.pc', el).value };
 }
-function parseDT(dateStr, timeStr, tz, unknownTime) {
+export function parseDT(dateStr, timeStr, tz, unknownTime) {
   if (!dateStr) return null;
   const [y, m, d] = dateStr.split('-').map(Number);
   const [hh, mm] = (unknownTime || !timeStr ? '12:00' : timeStr).split(':').map(Number);
@@ -71,7 +73,7 @@ export function finderHtml(tab = 'birth') {
       <div class="row2"><label class="fld"><span>${T('Date of birth', 'जन्म तिथि')}</span><input type="date" name="d" required max="${todayISO()}" value="${f.d || ''}"></label>
       <label class="fld"><span>${T('Time of birth', 'जन्म समय')}</span><input type="time" name="t" value="${f.t || '12:00'}"></label></div>
       <label class="check"><input type="checkbox" name="unk"> ${T("I don't know the exact time", 'मुझे सही समय नहीं पता')}</label>
-      ${placeHtml('b', f.city || 'Delhi')}
+      ${placeHtml('b', f.city || 'Delhi', f)}
       <button class="btn primary magnetic" type="submit">${T('Find my rashi', 'मेरी राशि बताइए')}</button></form>`;
   } else if (tab === 'name') {
     form = `<form id="f-name" class="glass form reveal">
@@ -116,7 +118,7 @@ export function mountFinder(root, tab) {
       if (!pl) return;
       const unk = !!fd.get('unk');
       const dt = parseDT(fd.get('d'), fd.get('t'), pl.tz, unk);
-      store('finder', { d: fd.get('d'), t: fd.get('t'), city: pl.name });
+      store('finder', { d: fd.get('d'), t: fd.get('t'), city: pl.name, lat: pl.lat, lon: pl.lon, tz: pl.tz });
       const m = moonDetails(dt);
       const s = sunDetails(dt);
       // Does the Moon change sign during that local day?
@@ -171,7 +173,7 @@ export function kundliHtml() {
       <div class="row2"><label class="fld"><span>${T('Date of birth', 'जन्म तिथि')}</span><input type="date" name="d" required max="${todayISO()}" value="${f.d || ''}"></label>
       <label class="fld"><span>${T('Time of birth', 'जन्म समय')}</span><input type="time" name="t" value="${f.t || '12:00'}"></label></div>
       <label class="check"><input type="checkbox" name="unk"> ${T("I don't know the exact time (lagna will be unreliable)", 'सही समय नहीं पता (लग्न भरोसेमंद नहीं होगा)')}</label>
-      ${placeHtml('k', f.city || 'Delhi')}
+      ${placeHtml('k', f.city || 'Delhi', f)}
       <button class="btn primary magnetic" type="submit">${T('Create kundli', 'कुंडली बनाएँ')}</button>
     </form>${datalist()}
     <div id="k-out"></div>
@@ -248,9 +250,21 @@ export function mountKundli(root) {
     if (!pl) return;
     const unk = !!fd.get('unk');
     const dt = parseDT(fd.get('d'), fd.get('t'), pl.tz, unk);
-    store('kundli', { n: fd.get('n'), d: fd.get('d'), t: fd.get('t'), city: pl.name });
+    const prof = { n: fd.get('n'), d: fd.get('d'), t: unk ? '12:00' : fd.get('t'), city: pl.name, lat: pl.lat, lon: pl.lon, tz: pl.tz };
+    store('kundli', { ...prof, t: fd.get('t') });
     const k = kundli(dt, pl.lat, pl.lon);
-    out.innerHTML = (fd.get('n') ? `<h2 class="k-name reveal">${esc(fd.get('n'))}</h2>` : '') + kundliResult(k, fd.get('n'), !unk);
+    const title = fd.get('n') ? esc(fd.get('n')) : T('Kundli', 'कुंडली');
+    out.innerHTML = `<div class="print-head"><h2>${title}</h2><p>${fmtDateTime(k.date)} · ${esc(pl.name)} (${pl.lat.toFixed(2)}, ${pl.lon.toFixed(2)})</p></div>`
+      + (fd.get('n') ? `<h2 class="k-name reveal">${esc(fd.get('n'))}</h2>` : '')
+      + `<div class="k-actions reveal"><button type="button" class="btn mini" id="k-save">${T('Save this kundli', 'ये कुंडली सेव करें')}</button>
+         <button type="button" class="btn mini" id="k-print">${T('Print / Save as PDF', 'प्रिंट / PDF सेव करें')}</button>
+         <a class="btn mini" href="#/saved">${T('Saved kundlis', 'सेव की हुई कुंडलियाँ')}</a><span class="mute" id="k-msg"></span></div>`
+      + kundliResult(k, fd.get('n'), !unk) + extrasHtml(k);
+    $('#k-save', out).addEventListener('click', () => {
+      saveProfile({ ...prof, n: prof.n || T('My kundli', 'मेरी कुंडली') });
+      $('#k-msg', out).textContent = T('Saved. You can open it any time from Saved kundlis.', 'सेव हो गई। "सेव की हुई कुंडलियाँ" में कभी भी खोलें।');
+    });
+    $('#k-print', out).addEventListener('click', () => window.print());
     observeReveals(out);
     out.scrollIntoView({ behavior: 'smooth', block: 'start' });
     let style = 'north', type = 'lagna';
@@ -284,6 +298,7 @@ export function mountKundli(root) {
       r.addEventListener('pointerleave', () => { $$('.pl.hl', out).forEach((p) => p.classList.remove('hl')); r.classList.remove('hl'); });
     });
   });
+  if (store('autokundli')) { store('autokundli', false); $('#k-form', root).requestSubmit(); }
 }
 
 // ---------------- GUNA MILAN ----------------
@@ -309,7 +324,7 @@ function personForm(p, title, def) {
     <label class="fld"><span>${T('Name (optional)', 'नाम (वैकल्पिक)')}</span><input name="${p}n" value="${esc(f.n || '')}" autocomplete="off"></label>
     <div class="row2"><label class="fld"><span>${T('Date of birth', 'जन्म तिथि')}</span><input type="date" name="${p}d" required max="${todayISO()}" value="${f.d || ''}"></label>
     <label class="fld"><span>${T('Time of birth', 'जन्म समय')}</span><input type="time" name="${p}t" value="${f.t || '12:00'}"></label></div>
-    ${placeHtml(p, f.city || def)}</div>`;
+    ${placeHtml(p, f.city || def, f)}</div>`;
 }
 
 export function milanHtml() {
@@ -443,6 +458,7 @@ function milanResult(a, b, res, names) {
 export function mountMilan(root) {
   mountPlace(root);
   const out = $('#m-out', root);
+  let restoring = false;
   $('#m-form', root).addEventListener('submit', (e) => {
     e.preventDefault();
     const fd = new FormData(e.target);
@@ -450,14 +466,23 @@ export function mountMilan(root) {
     const pa = readPlace(places[0]), pb = readPlace(places[1]);
     if (!pa || !pb) return;
     const da = parseDT(fd.get('ad'), fd.get('at'), pa.tz), db = parseDT(fd.get('bd'), fd.get('bt'), pb.tz);
-    store('milan_a', { n: fd.get('an'), d: fd.get('ad'), t: fd.get('at'), city: pa.name });
-    store('milan_b', { n: fd.get('bn'), d: fd.get('bd'), t: fd.get('bt'), city: pb.name });
+    store('milan_a', { n: fd.get('an'), d: fd.get('ad'), t: fd.get('at'), city: pa.name, lat: pa.lat, lon: pa.lon, tz: pa.tz });
+    store('milan_b', { n: fd.get('bn'), d: fd.get('bd'), t: fd.get('bt'), city: pb.name, lat: pb.lat, lon: pb.lon, tz: pb.tz });
     const a = moonDetails(da), b = moonDetails(db);
     const res = ashtakoota(a, b); // a = bride, b = groom
-    out.innerHTML = milanResult(a, b, res, [fd.get('an'), fd.get('bn')]);
+    out.innerHTML = `<div class="k-bar"><button type="button" class="btn mini" id="m-new">${T('Start a new match', 'नया मिलान करें')}</button></div>` + milanResult(a, b, res, [fd.get('an'), fd.get('bn')]);
+    store('milan_shown', true);
     observeReveals(out); runCounters(out);
-    out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (!restoring) out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    restoring = false;
   });
+  out.addEventListener('click', (e) => {
+    if (!e.target.closest('#m-new')) return;
+    store('milan_shown', false); out.innerHTML = '';
+    $('#m-form', root).scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  // bring the last result back after a language change or when returning to this page
+  if (store('milan_shown') && store('milan_a') && store('milan_b')) { restoring = true; $('#m-form', root).requestSubmit(); }
   // Details buttons (one card, or all cards at once)
   const setOpen = (card, open) => {
     const btn = $('.k-more', card), det = $('.k-detail', card);

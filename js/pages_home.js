@@ -4,7 +4,9 @@ import { grahas, panchang, fmtDeg } from './astro.js';
 import { daily } from './rashifal.js';
 import { createSolar } from './solar.js';
 import { moonPhaseSvg, nakshatraWheel, orbitRings } from './charts.js';
-import { starsHtml, rashiName, nakList, $ } from './ui.js';
+import { starsHtml, rashiName, nakList, esc, $ } from './ui.js';
+import { panchangDay, clock, range } from './panchang.js';
+import { myCity } from './city.js';
 
 let solar = null;
 export function disposeHome() { if (solar) { solar.dispose(); solar = null; } }
@@ -19,6 +21,9 @@ export function homeHtml() {
   const tithiName = pc.isAmavasya ? AMAVASYA : TITHI[pc.tithiInPaksha - 1];
   const paksha = pc.paksha === 'shukla' ? T('Shukla Paksha', 'शुक्ल पक्ष') : T('Krishna Paksha', 'कृष्ण पक्ष');
   const wd = WEEKDAY[pc.weekday];
+  const city = myCity();
+  const lt = new Date(now.getTime() + city.tz * 3600000);
+  const dayP = panchangDay(lt.getUTCFullYear(), lt.getUTCMonth() + 1, lt.getUTCDate(), city);
 
   const cards = RASHI.map((r, i) => {
     const d = daily(i, now);
@@ -49,6 +54,8 @@ export function homeHtml() {
         <a class="btn primary magnetic" href="#/rashifal">${T("Today's rashifal", 'आज का राशिफल')}</a>
         <a class="btn ghost magnetic" href="#/finder">${T('Which is my rashi?', 'मेरी राशि कौन सी है?')}</a>
       </div>
+      <div class="quick reveal" style="--d:.28s"><span>${T('Quick:', 'जल्दी:')}</span>
+        <a href="#/panchang">${T('Panchang', 'पंचांग')}</a><a href="#/panchang">${T('Rahu Kaal', 'राहु काल')}</a><a href="#/kundli">${T('Kundli', 'कुंडली')}</a><a href="#/milan">${T('Guna Milan', 'गुण मिलान')}</a><a href="#/muhurat">${T('Muhurat', 'मुहूर्त')}</a><a href="#/calendar/festivals">${T('Festivals', 'त्योहार')}</a><a href="#/tools" class="all">${T('All tools →', 'सारे टूल →')}</a></div>
       <div class="live-pill reveal" style="--d:.32s"><span class="pulse"></span>${T('Sky right now', 'अभी का आसमान')}: ${T('Moon in', 'चंद्र')} <b>${rashiName(pc.moonRashi)}</b> · ${L(NAKSHATRA[pc.nakshatra])}</div>
     </div>
     <div class="solar-ui">
@@ -95,6 +102,14 @@ export function homeHtml() {
           </dl>
         </div>
         <div class="glass pan-wheel reveal" style="--d:.1s">${nakshatraWheel(pc.nakshatra, NAKSHATRA)}</div>
+        <div class="glass pan-times reveal" style="--d:.15s">
+          <h3>${T("Today's timings", 'आज का समय')} <small class="mute">${esc(city.name)}</small><a class="more" href="#/panchang">${T('Full panchang →', 'पूरा पंचांग →')}</a></h3>
+          ${dayP.dt.sunrise ? `<div class="pt-grid">
+            <div><small>${T('Sunrise', 'सूर्योदय')}</small><b>${clock(dayP.dt.sunrise, city.tz)}</b></div>
+            <div><small>${T('Sunset', 'सूर्यास्त')}</small><b>${clock(dayP.dt.sunset, city.tz)}</b></div>
+            <div class="good"><small>${T('Abhijit Muhurat', 'अभिजित मुहूर्त')}</small><b>${range(dayP.mu.abhijit, city.tz)}</b></div>
+            <div class="bad"><small>${T('Rahu Kaal', 'राहु काल')}</small><b>${range(dayP.mu.rahu, city.tz)}</b></div></div>` : ''}
+        </div>
         <div class="glass pan-table reveal" style="--d:.2s">
           <h3>${T('Where are the grahas?', 'ग्रह कहाँ हैं?')}<span class="live-dot"></span></h3>
           <table class="tbl"><thead><tr><th>${T('Graha', 'ग्रह')}</th><th>${T('Rashi', 'राशि')}</th><th>${T('Degree', 'अंश')}</th><th>${T('Nakshatra', 'नक्षत्र')}</th></tr></thead><tbody>${grahaRows}</tbody></table>
@@ -107,12 +122,16 @@ export function homeHtml() {
   <section class="sec sec-rose" data-theme="rose" id="tools">
     <div class="wrap">
       <header class="sec-head reveal"><p class="eyebrow rose"><i></i>${T('Tools', 'उपकरण')}</p>
-        <h2>${T('Everything for your <em>kundli</em>', 'आपकी <em>कुंडली</em> का सब कुछ')}</h2></header>
+        <h2>${T('Everything in <em>one place</em>', 'सब कुछ <em>एक जगह</em>')}</h2></header>
       <div class="tool-grid">
-        <a class="tool glass tilt reveal" href="#/kundli" style="--d:0s"><div class="t-ico"><i class="o1"></i><i class="o2"></i><b>☉</b></div><h3>${T('Kundli', 'कुंडली')}</h3><p>${T('Birth chart with lagna, nine grahas, navamsa, Vimshottari dasha and panchang.', 'लग्न, नौ ग्रह, नवांश, विंशोत्तरी दशा और पंचांग के साथ जन्म कुंडली।')}</p><span class="rc-go">${T('Make kundli →', 'कुंडली बनाएँ →')}</span></a>
-        <a class="tool glass tilt reveal" href="#/milan" style="--d:.08s"><div class="t-ico"><i class="o1"></i><i class="o2"></i><b>♡</b></div><h3>${T('Guna Milan', 'गुण मिलान')}</h3><p>${T('36-guna Ashtakoota matching for two kundlis, with every koota explained.', 'दो कुंडलियों का ३६ गुण अष्टकूट मिलान, हर कूट की व्याख्या के साथ।')}</p><span class="rc-go">${T('Match now →', 'मिलान करें →')}</span></a>
-        <a class="tool glass tilt reveal" href="#/finder" style="--d:.16s"><div class="t-ico"><i class="o1"></i><i class="o2"></i><b>☽</b></div><h3>${T('Rashi Finder', 'राशि खोजें')}</h3><p>${T("Don't know your rashi? Find it from birth details, your name, or just the date.", 'राशि नहीं पता? जन्म विवरण, नाम या सिर्फ़ तारीख़ से पता करें।')}</p><span class="rc-go">${T('Find mine →', 'मेरी राशि →')}</span></a>
-        <a class="tool glass tilt reveal" href="#/rashifal" style="--d:.24s"><div class="t-ico"><i class="o1"></i><i class="o2"></i><b>✦</b></div><h3>${T('Rashifal', 'राशिफल')}</h3><p>${T('Daily, weekly and monthly outlook with love, career, money and health stars.', 'दैनिक, साप्ताहिक और मासिक राशिफल, प्रेम, करियर, धन और स्वास्थ्य के सितारों के साथ।')}</p><span class="rc-go">${T('Read →', 'पढ़ें →')}</span></a>
+        <a class="tool glass tilt reveal" href="#/panchang" style="--d:0.00s"><div class="t-ico"><i class="o1"></i><i class="o2"></i><b>☽</b></div><h3>${T('Panchang & Rahu Kaal', 'पंचांग और राहु काल')}</h3><p>${T('Tithi, Choghadiya, sunrise for any city', 'तिथि, चौघड़िया, किसी भी शहर का सूर्योदय')}</p><span class="rc-go">${T('Open →', 'खोलें →')}</span></a>
+        <a class="tool glass tilt reveal" href="#/kundli" style="--d:0.06s"><div class="t-ico"><i class="o1"></i><i class="o2"></i><b>☉</b></div><h3>${T('Kundli', 'कुंडली')}</h3><p>${T('Birth chart, doshas, yogas, gemstone, PDF', 'जन्म कुंडली, दोष, योग, रत्न, PDF')}</p><span class="rc-go">${T('Open →', 'खोलें →')}</span></a>
+        <a class="tool glass tilt reveal" href="#/milan" style="--d:0.12s"><div class="t-ico"><i class="o1"></i><i class="o2"></i><b>♡</b></div><h3>${T('Guna Milan', 'गुण मिलान')}</h3><p>${T('36-guna matching, every koota explained', '36 गुण मिलान, हर कूट की व्याख्या')}</p><span class="rc-go">${T('Open →', 'खोलें →')}</span></a>
+        <a class="tool glass tilt reveal" href="#/muhurat" style="--d:0.18s"><div class="t-ico"><i class="o1"></i><i class="o2"></i><b>✧</b></div><h3>${T('Shubh Muhurat', 'शुभ मुहूर्त')}</h3><p>${T('Marriage, griha pravesh, vehicle, shop', 'विवाह, गृह प्रवेश, वाहन, दुकान')}</p><span class="rc-go">${T('Open →', 'खोलें →')}</span></a>
+        <a class="tool glass tilt reveal" href="#/calendar/festivals" style="--d:0.24s"><div class="t-ico"><i class="o1"></i><i class="o2"></i><b>☀</b></div><h3>${T('Festivals & Vrat', 'त्योहार और व्रत')}</h3><p>${T('Diwali, Ekadashi, Sankranti, eclipses', 'दीवाली, एकादशी, संक्रांति, ग्रहण')}</p><span class="rc-go">${T('Open →', 'खोलें →')}</span></a>
+        <a class="tool glass tilt reveal" href="#/names" style="--d:0.30s"><div class="t-ico"><i class="o1"></i><i class="o2"></i><b>✎</b></div><h3>${T('Baby names', 'शिशु के नाम')}</h3><p>${T('Names from the birth nakshatra', 'जन्म नक्षत्र से नाम')}</p><span class="rc-go">${T('Open →', 'खोलें →')}</span></a>
+        <a class="tool glass tilt reveal" href="#/numerology" style="--d:0.36s"><div class="t-ico"><i class="o1"></i><i class="o2"></i><b>№</b></div><h3>${T('Numerology', 'अंक ज्योतिष')}</h3><p>${T('Mulank, bhagyank, name number', 'मूलांक, भाग्यांक, नामांक')}</p><span class="rc-go">${T('Open →', 'खोलें →')}</span></a>
+        <a class="tool glass tilt reveal" href="#/tools" style="--d:0.42s"><div class="t-ico"><i class="o1"></i><i class="o2"></i><b>⊞</b></div><h3>${T('All tools', 'सारे टूल')}</h3><p>${T('Search everything in one place', 'सब कुछ एक जगह खोजें')}</p><span class="rc-go">${T('Open →', 'खोलें →')}</span></a>
       </div>
     </div>
   </section>

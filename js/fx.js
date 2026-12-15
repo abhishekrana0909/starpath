@@ -22,6 +22,8 @@ export function initFX() {
     x: Math.random(), y: Math.random(), z: Math.random() * 0.9 + 0.1, ph: Math.random() * 6.28, sp: 0.5 + Math.random() * 1.5,
   }));
   const sparks = [];
+  const comets = [];
+  let nextComet = performance.now() + 4000;
   const m = { x: W / 2, y: H / 2, rx: W / 2, ry: H / 2, px: W / 2, py: H / 2 };
   addEventListener('pointermove', (e) => {
     m.x = e.clientX; m.y = e.clientY;
@@ -92,8 +94,20 @@ export function initFX() {
       ctx.fillStyle = '#fff';
       ctx.beginPath(); ctx.arc(x, y, 0.4 + s.z * 1.1, 0, 6.283); ctx.fill();
     }
-    // sparks
+    // shooting stars
+    if (!reduce && now > nextComet) {
+      nextComet = now + 5000 + Math.random() * 7000;
+      comets.push({ x: Math.random() * W * 0.8, y: Math.random() * H * 0.4, vx: 9 + Math.random() * 6, vy: 4 + Math.random() * 4, life: 1 });
+    }
     ctx.globalCompositeOperation = 'lighter';
+    for (let i = comets.length - 1; i >= 0; i--) {
+      const c = comets[i]; c.x += c.vx; c.y += c.vy; c.life -= dt * 1.1;
+      if (c.life <= 0) { comets.splice(i, 1); continue; }
+      const g = ctx.createLinearGradient(c.x, c.y, c.x - c.vx * 9, c.y - c.vy * 9);
+      g.addColorStop(0, `rgba(255,236,190,${0.9 * c.life})`); g.addColorStop(1, 'rgba(255,236,190,0)');
+      ctx.strokeStyle = g; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(c.x - c.vx * 9, c.y - c.vy * 9); ctx.stroke();
+    }
+    // sparks
     for (let i = sparks.length - 1; i >= 0; i--) {
       const p = sparks[i];
       p.x += p.vx; p.y += p.vy; p.life -= dt * 1.1; p.vy += 0.004;
