@@ -5,6 +5,7 @@ import { homeHtml, mountHome, disposeHome } from './pages_home.js';
 import { rashifalHtml, mountRashifal, rashiPageHtml } from './pages_rashifal.js';
 import { finderHtml, mountFinder, kundliHtml, mountKundli, milanHtml, mountMilan, aboutHtml } from './pages_tools.js';
 import { panchangHtml, mountPanchang, calendarHtml, mountCalendar, muhuratHtml, mountMuhurat, numerologyHtml, mountNumerology, namesHtml, mountNames, savedHtml, mountSaved, toolsHtml, mountTools } from './pages_more.js';
+import { reportHtml, mountReport } from './pages_report.js';
 import { runCounters } from './ui.js';
 import { stopSpeech } from './share.js';
 
@@ -17,7 +18,7 @@ const NAV = [
   ['home', '#/', 'Home', 'होम', '⌂'], ['rashifal', '#/rashifal', 'Rashifal', 'राशिफल', '✦'], ['panchang', '#/panchang', 'Panchang', 'पंचांग', '☽'],
   ['kundli', '#/kundli', 'Kundli', 'कुंडली', '☉'], ['milan', '#/milan', 'Guna Milan', 'गुण मिलान', '♡'], ['tools', '#/tools', 'All Tools', 'सारे टूल', '⊞'],
 ];
-const GROUP = { rashi: 'rashifal', finder: 'tools', panchang: 'panchang', calendar: 'panchang', muhurat: 'panchang', saved: 'kundli', numerology: 'tools', names: 'tools', about: 'tools' };
+const GROUP = { rashi: 'rashifal', finder: 'tools', panchang: 'panchang', calendar: 'panchang', muhurat: 'panchang', saved: 'kundli', report: 'kundli', numerology: 'tools', names: 'tools', about: 'tools' };
 
 function buildChrome(active) {
   const hi = getLang() === 'hi';
@@ -58,6 +59,7 @@ function render() {
     case 'numerology': app.innerHTML = numerologyHtml(); mountNumerology(app); title = T('Numerology', 'अंक ज्योतिष'); break;
     case 'names': { const tab = args[0] === 'pick' ? 'pick' : 'birth'; app.innerHTML = namesHtml(tab); mountNames(app, tab); title = T('Baby names', 'शिशु के नाम'); break; }
     case 'saved': app.innerHTML = savedHtml(); mountSaved(app, render); title = T('Saved kundlis', 'सेव कुंडलियाँ'); break;
+    case 'report': app.innerHTML = reportHtml(); mountReport(app); title = T('My Life Report', 'मेरी जीवन रिपोर्ट'); break;
     case 'tools': app.innerHTML = toolsHtml(); mountTools(app); title = T('All tools', 'सारे टूल'); break;
     case 'about': app.innerHTML = aboutHtml(); title = T('About', 'परिचय'); break;
     default: app.innerHTML = homeHtml(); mountHome(app); break;

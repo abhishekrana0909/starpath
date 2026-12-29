@@ -51,7 +51,8 @@ export function homeHtml() {
       <h1 class="reveal" style="--d:.08s">${T('Know your <em>rashi</em>.<br>Know your <em>day</em>.', 'अपनी <em>राशि</em> जानिए।<br>अपना <em>दिन</em> जानिए।')}</h1>
       <p class="lead reveal" style="--d:.16s">${T('Real planetary positions from NASA-grade data. Daily rashifal, kundli, rashi finder and Guna Milan, free, in Hindi and English.', 'असली ग्रह-स्थिति पर आधारित। रोज़ का राशिफल, कुंडली, राशि खोज और गुण मिलान, मुफ़्त, हिंदी और अंग्रेज़ी में।')}</p>
       <div class="btns reveal" style="--d:.24s">
-        <a class="btn primary magnetic" href="#/rashifal">${T("Today's rashifal", 'आज का राशिफल')}</a>
+        <a class="btn primary magnetic" href="#/report">${T('My Life Report', 'मेरी जीवन रिपोर्ट')}</a>
+        <a class="btn ghost magnetic" href="#/rashifal">${T("Today's rashifal", 'आज का राशिफल')}</a>
         <a class="btn ghost magnetic" href="#/finder">${T('Which is my rashi?', 'मेरी राशि कौन सी है?')}</a>
       </div>
       <div class="quick reveal" style="--d:.28s"><span>${T('Quick:', 'जल्दी:')}</span>
@@ -123,6 +124,7 @@ export function homeHtml() {
     <div class="wrap">
       <header class="sec-head reveal"><p class="eyebrow rose"><i></i>${T('Tools', 'उपकरण')}</p>
         <h2>${T('Everything in <em>one place</em>', 'सब कुछ <em>एक जगह</em>')}</h2></header>
+      <a class="glass r-cta reveal" href="#/report" style="margin-bottom:20px"><div><h3>${T('★ My Life Report', '★ मेरी जीवन रिपोर्ट')}</h3><p>${T('Running dasha, life areas, problems with remedies and the next 12 months.', 'चल रही दशा, जीवन का हाल, दिक्कत और हल, और अगले 12 महीने।')}</p></div><span class="btn primary mini">${T('See my report →', 'मेरी रिपोर्ट देखें →')}</span></a>
       <div class="tool-grid">
         <a class="tool glass tilt reveal" href="#/panchang" style="--d:0.00s"><div class="t-ico"><i class="o1"></i><i class="o2"></i><b>☽</b></div><h3>${T('Panchang & Rahu Kaal', 'पंचांग और राहु काल')}</h3><p>${T('Tithi, Choghadiya, sunrise for any city', 'तिथि, चौघड़िया, किसी भी शहर का सूर्योदय')}</p><span class="rc-go">${T('Open →', 'खोलें →')}</span></a>
         <a class="tool glass tilt reveal" href="#/kundli" style="--d:0.06s"><div class="t-ico"><i class="o1"></i><i class="o2"></i><b>☉</b></div><h3>${T('Kundli', 'कुंडली')}</h3><p>${T('Birth chart, doshas, yogas, gemstone, PDF', 'जन्म कुंडली, दोष, योग, रत्न, PDF')}</p><span class="rc-go">${T('Open →', 'खोलें →')}</span></a>

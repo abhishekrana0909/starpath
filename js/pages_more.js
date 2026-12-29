@@ -500,6 +500,7 @@ const TOOLS = [
     ['#/calendar/grahan', '☾', ['Eclipses', 'ग्रहण'], ['Chandra and Surya Grahan, Sutak', 'चंद्र-सूर्य ग्रहण, सूतक'], 'grahan eclipse sutak lunar solar'],
   ]],
   ['kundli', ['Kundli & matching', 'कुंडली और मिलान'], [
+    ['#/report', '★', ['My Life Report', 'मेरी जीवन रिपोर्ट'], ['Dasha, problems and remedies', 'दशा, दिक्कत और हल'], 'report jeevan life dasha mahadasha antardasha problem upay remedy future career money marriage health kya chal raha'],
     ['#/kundli', '☉', ['Kundli', 'कुंडली'], ['Birth chart, dasha, navamsa', 'जन्म कुंडली, दशा, नवांश'], 'kundli birth chart janam patri lagna dasha navamsa janm'],
     ['#/kundli', '⚠', ['Dosh check', 'दोष जाँच'], ['Mangal, Kaal Sarp, Sade Sati', 'मंगल, काल सर्प, साढ़ेसाती'], 'dosh mangal manglik kaal sarp sade sati dhaiya'],
     ['#/kundli', '✺', ['Yogas', 'योग'], ['Gaja Kesari, Budhaditya and more', 'गज केसरी, बुधादित्य और भी'], 'yoga gaja kesari raj yoga mahapurusha'],
