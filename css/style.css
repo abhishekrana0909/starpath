@@ -646,3 +646,5 @@ html.light .solar canvas, html.light #fx { opacity: .95; }
 .r-cta h3 { margin: 0; } .r-cta p { margin: 0; color: #cdd3f2; }
 @media (max-width: 760px) { .rp-areas { grid-template-columns: 1fr; } .rp-ph { flex-wrap: wrap; } .rp-dates { margin-left: 0; width: 100%; } }
 @media print { .rp .btns, .rp-head .k-actions { display: none !important; } .rp-month, .rp-upay { border-color: #999 !important; background: #fff !important; break-inside: avoid; } .rp-areas { grid-template-columns: 1fr 1fr; } }
+
+.f-clear { justify-self: center; align-self: center; margin-top: 4px; }

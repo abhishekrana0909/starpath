@@ -10,6 +10,7 @@ import { rashiOfPada } from './names.js';
 import { myCity, cityBarHtml, mountCityBar } from './city.js';
 import { placeHtml, mountPlace, readPlace, parseDT, datalist } from './pages_tools.js';
 import { getProfiles, saveProfile, removeProfile, profileKundli } from './profiles.js';
+import { keepDraftsOnce } from './drafts.js';
 import { moonDetails, fmtDeg } from './astro.js';
 import { ashtakoota } from './guna.js';
 import { mangalDosh, kaalSarp, yogas } from './yogas.js';
@@ -464,7 +465,7 @@ export function mountSaved(root, rerender) {
   const showCompare = () => {
     const out = $('#cmp-out', root); const [a, b] = pair.map(profileOf);
     out.innerHTML = compareHtml(a, b); observeReveals(out);
-    $('#cmp-milan', out).addEventListener('click', () => { store('milan_a', a); store('milan_b', b); location.hash = '#/milan'; });
+    $('#cmp-milan', out).addEventListener('click', () => { store('milan_a', a); store('milan_b', b); keepDraftsOnce(); location.hash = '#/milan'; });
     $('#cmp-swap', out).addEventListener('click', () => { pair = [pair[1], pair[0]]; showCompare(); });
     out.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
@@ -473,9 +474,9 @@ export function mountSaved(root, rerender) {
     const act = e.target.closest('[data-act]'); if (!act) return;
     const p = profileOf(card.dataset.id); if (!p) return;
     if (act.dataset.act === 'del') { removeProfile(p.id); rerender(); }
-    else if (act.dataset.act === 'open') { store('kundli', p); store('autokundli', true); location.hash = '#/kundli'; }
+    else if (act.dataset.act === 'open') { store('kundli', p); store('autokundli', true); keepDraftsOnce(); location.hash = '#/kundli'; }
     else if (act.dataset.act === 'rashifal') { const k = profileKundli(p); location.hash = '#/rashifal/' + RASHI[k.grahas.Moon.rashi].key; }
-    else { store(act.dataset.act === 'bride' ? 'milan_a' : 'milan_b', p); location.hash = '#/milan'; }
+    else { store(act.dataset.act === 'bride' ? 'milan_a' : 'milan_b', p); keepDraftsOnce(); location.hash = '#/milan'; }
   }));
 }
 

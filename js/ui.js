@@ -1,5 +1,6 @@
 import { RASHI, PLANETS, ELEMENTS, QUALITIES, NAKSHATRA } from './data.js';
 import { L } from './i18n.js';
+import { isDraft, draft } from './drafts.js';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const $ = (sel, root = document) => root.querySelector(sel);
@@ -53,6 +54,7 @@ export const pad2 = (n) => String(n).padStart(2, '0');
 export const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
 
 export function store(key, val) {
+  if (isDraft(key)) return draft(key, val);
   try {
     if (val === undefined) return JSON.parse(localStorage.getItem('sp_' + key));
     localStorage.setItem('sp_' + key, JSON.stringify(val));

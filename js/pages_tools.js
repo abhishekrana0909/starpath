@@ -258,7 +258,7 @@ export function mountKundli(root) {
       + (fd.get('n') ? `<h2 class="k-name reveal">${esc(fd.get('n'))}</h2>` : '')
       + `<div class="k-actions reveal"><button type="button" class="btn mini" id="k-save">${T('Save this kundli', 'ये कुंडली सेव करें')}</button>
          <button type="button" class="btn mini" id="k-print">${T('Print / Save as PDF', 'प्रिंट / PDF सेव करें')}</button>
-         <a class="btn mini" href="#/report">${T('My Life Report', 'मेरी जीवन रिपोर्ट')}</a>
+         <a class="btn mini" href="#/report" data-keep>${T('My Life Report', 'मेरी जीवन रिपोर्ट')}</a>
          <a class="btn mini" href="#/saved">${T('Saved kundlis', 'सेव की हुई कुंडलियाँ')}</a><span class="mute" id="k-msg"></span></div>`
       + kundliResult(k, fd.get('n'), !unk) + extrasHtml(k);
     $('#k-save', out).addEventListener('click', () => {

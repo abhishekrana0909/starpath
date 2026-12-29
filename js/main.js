@@ -7,6 +7,7 @@ import { finderHtml, mountFinder, kundliHtml, mountKundli, milanHtml, mountMilan
 import { panchangHtml, mountPanchang, calendarHtml, mountCalendar, muhuratHtml, mountMuhurat, numerologyHtml, mountNumerology, namesHtml, mountNames, savedHtml, mountSaved, toolsHtml, mountTools } from './pages_more.js';
 import { reportHtml, mountReport } from './pages_report.js';
 import { runCounters } from './ui.js';
+import { clearDrafts, keepDraftsOnce, pageChanged, draft } from './drafts.js';
 import { stopSpeech } from './share.js';
 
 const app = document.getElementById('app');
@@ -35,12 +36,31 @@ function parse() {
 }
 
 let lastKey = '';
+let lastPage = null;
+
+// every form gets a button that empties it
+function addClearButtons() {
+  app.querySelectorAll('form').forEach((form) => {
+    if (form.closest('.citybar') || form.querySelector('.f-clear')) return;
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn mini f-clear';
+    b.textContent = '\u21BA ' + T('Clear details', 'साफ़ करें (नया भरें)');
+    b.addEventListener('click', () => { clearDrafts(); render(); window.scrollTo(0, 0); });
+    form.appendChild(b);
+  });
+}
+// links that should carry the filled details to the next page
+document.addEventListener('click', (e) => {
+  if (e.target.closest && e.target.closest('[data-keep]')) { keepDraftsOnce(); draft('report_shown', true); }
+});
 function render() {
   disposeHome(); stopSpeech();
   const { name, args } = parse();
   const key = location.hash;
   const sameRoute = key === lastKey;
   lastKey = key;
+  if (lastPage !== null && lastPage !== name) pageChanged(name);
+  lastPage = name;
   document.body.dataset.route = name;
   let title = 'StarPath';
   switch (name) {
@@ -69,6 +89,7 @@ function render() {
   buildChrome(active);
   document.getElementById('nav').classList.remove('open');
   if (!sameRoute) window.scrollTo(0, 0);
+  addClearButtons();
   observeReveals(app);
   runCounters(app);
   watchThemes();
